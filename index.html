@@ -7,9 +7,36 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="game-container">
-        <canvas id="gameCanvas" width="900" height="500"></canvas>
-    </div>
+    <main class="page-wrapper">
+        <header class="game-header">
+            <h1 class="game-title">GOBLIN BRIDGE</h1>
+        </header>
+
+        <section class="game-container" aria-label="Goblin Bridge Game">
+            <div class="hud" aria-label="Game Status">
+                <div class="hud-item">
+                    <span class="hud-label">LEVEL:</span>
+                    <span id="levelValue" class="hud-value">1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">SCORE:</span>
+                    <span id="scoreValue" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">TIMER:</span>
+                    <span id="timerValue" class="hud-value">00:00</span>
+                </div>
+            </div>
+
+            <div class="canvas-frame">
+                <canvas id="gameCanvas" width="900" height="500"></canvas>
+            </div>
+
+            <div class="controls">
+                <button id="restartBtn" class="btn-fantasy" type="button">Restart</button>
+            </div>
+        </section>
+    </main>
 
     <script src="game.js"></script>
 </body>
