@@ -207,7 +207,49 @@ function drawRock(x, groundY, size = 1) {
     pxRect(x + 4 * size, groundY - h + 2 * size, 8 * size, 4 * size, "#9aa6b2");
 }
 
-// 9. Gently drifting leaves in the forest air
+// 9. Cute green goblin player character (pixel art)
+function drawGoblin(x, groundY) {
+    // Feet / boots
+    pxRect(x - 10, groundY - 6, 8, 6, "#3b2314");
+    pxRect(x + 2, groundY - 6, 8, 6, "#3b2314");
+
+    // Legs
+    pxRect(x - 8, groundY - 12, 6, 6, "#4f8f3d");
+    pxRect(x + 2, groundY - 12, 6, 6, "#4f8f3d");
+
+    // Fantasy tunic / clothes
+    pxRect(x - 12, groundY - 28, 24, 16, "#7a4e2d");
+    pxRect(x - 10, groundY - 26, 20, 12, "#94613b");
+    // Belt & gold buckle
+    pxRect(x - 12, groundY - 18, 24, 4, "#3b2314");
+    pxRect(x - 2, groundY - 18, 6, 4, "#e6b84c");
+
+    // Arms
+    pxRect(x - 16, groundY - 26, 4, 10, "#5ea847");
+    pxRect(x + 12, groundY - 26, 4, 10, "#5ea847");
+
+    // Pointy goblin ears
+    pxRect(x - 18, groundY - 40, 6, 6, "#4f8f3d");
+    pxRect(x - 22, groundY - 42, 4, 4, "#5ea847");
+    pxRect(x + 12, groundY - 40, 6, 6, "#4f8f3d");
+    pxRect(x + 18, groundY - 42, 4, 4, "#5ea847");
+
+    // Head
+    pxRect(x - 12, groundY - 46, 24, 18, "#5ea847");
+    pxRect(x - 10, groundY - 48, 20, 4, "#74c259");
+
+    // Cute eyes (facing right toward the river)
+    pxRect(x - 4, groundY - 41, 6, 6, "#ffffff");
+    pxRect(x + 4, groundY - 41, 6, 6, "#ffffff");
+    pxRect(x - 1, groundY - 39, 3, 4, "#141a14");
+    pxRect(x + 7, groundY - 39, 3, 4, "#141a14");
+
+    // Tiny nose & smile
+    pxRect(x + 1, groundY - 35, 3, 2, "#3f7a30");
+    pxRect(x - 2, groundY - 32, 6, 2, "#2c5421");
+}
+
+// 10. Gently drifting leaves in the forest air
 function drawDriftingLeaves(time) {
     driftingLeaves.forEach((leaf) => {
         leaf.x += leaf.speedX + Math.sin(time * 0.002 + leaf.phase) * 0.15;
@@ -250,6 +292,9 @@ function drawScene(time = 0) {
     drawBush(765, groundY);
     drawRock(590, groundY, 0.95);
     drawRock(860, groundY, 0.75);
+
+    // Cute green goblin standing on the left grassy platform
+    drawGoblin(235, groundY);
 
     drawDriftingLeaves(time);
 }
