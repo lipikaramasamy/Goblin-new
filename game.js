@@ -395,6 +395,26 @@ function drawScene(time = 0) {
 
     drawDriftingLeaves(time);
 
+    // Level 1 title & two-step instruction banner
+    if (gameState === "playing" || gameState === "crossing") {
+        pxRect(16, 14, 240, 28, "rgba(11, 25, 18, 0.78)");
+        ctx.font = "bold 14px Georgia, serif";
+        ctx.fillStyle = "#e6b84c";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Level 1 – Forest Crossing", 26, 28);
+
+        if (gameState === "playing") {
+            const tip = "Step 1: Hold SPACE to grow bridge  |  Step 2: Release SPACE to place";
+            ctx.font = "13px Georgia, serif";
+            const tipW = ctx.measureText(tip).width + 24;
+            pxRect(canvas.width / 2 - tipW / 2, 50, tipW, 24, "rgba(11, 25, 18, 0.78)");
+            ctx.fillStyle = "#f3e5c8";
+            ctx.textAlign = "center";
+            ctx.fillText(tip, canvas.width / 2, 62);
+        }
+    }
+
     // Win / Game Over overlay
     if (gameState === "gameover" || gameState === "won") {
         pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.65)");
