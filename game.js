@@ -19,7 +19,8 @@ let gameOverReason = "";
 
 // Level 2 moving swamp hazards
 const swampHazards = [
-    { x: 430, y: GROUND_Y - 14, w: 22, h: 14, minX: 410, maxX: 495, speed: 1.1 }
+    { x: 430, y: GROUND_Y - 14, w: 22, h: 14, minX: 410, maxX: 495, speed: 1.2 },
+    { x: 720, y: GROUND_Y - 14, w: 22, h: 14, minX: 705, maxX: 810, speed: 1.4 }
 ];
 
 const GROUND_Y = 340;
@@ -703,6 +704,7 @@ function init() {
     bridge.startX = currentLevel === 1 ? 320 : 220;
     bridge.minValidLength = currentLevel === 1 ? 260 : 180;
     bridge.maxValidLength = currentLevel === 1 ? 320 : 230;
+    bridge.growSpeed = currentLevel === 1 ? 3.5 : 4.4;
     bridge.length = 0;
     bridge.angle = -Math.PI / 2;
     bridge.state = "idle";
