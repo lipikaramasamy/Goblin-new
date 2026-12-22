@@ -11,6 +11,8 @@ const nextLevelBtn = document.getElementById("nextLevelBtn");
 // Keep pixel art crisp
 ctx.imageSmoothingEnabled = false;
 
+const GROUND_Y = 340;
+
 let animationFrameId = null;
 let currentLevel = 1;
 let bridgeStage = 0; // Level 2: 0 = first gap, 1 = second gap
@@ -22,8 +24,6 @@ const swampHazards = [
     { x: 430, y: GROUND_Y - 14, w: 22, h: 14, minX: 410, maxX: 495, speed: 1.2 },
     { x: 720, y: GROUND_Y - 14, w: 22, h: 14, minX: 705, maxX: 810, speed: 1.4 }
 ];
-
-const GROUND_Y = 340;
 
 // Goblin state & keyboard input
 const goblin = {
