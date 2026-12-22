@@ -12,8 +12,15 @@ const nextLevelBtn = document.getElementById("nextLevelBtn");
 ctx.imageSmoothingEnabled = false;
 
 let animationFrameId = null;
+let currentLevel = 1;
+let bridgeStage = 0; // Level 2: 0 = first gap, 1 = second gap
 let gameState = "playing"; // "playing" | "crossing" | "won" | "gameover"
 let gameOverReason = "";
+
+// Level 2 moving swamp hazards
+const swampHazards = [
+    { x: 430, y: GROUND_Y - 14, w: 22, h: 14, minX: 410, maxX: 495, speed: 1.1 }
+];
 
 const GROUND_Y = 340;
 
@@ -357,14 +364,15 @@ function drawMarkers(time) {
     ctx.textBaseline = "middle";
     ctx.fillText("START", 195, GROUND_Y - 32);
 
-    // Destination flag on right platform (x = 640)
+    // Destination flag on right platform
+    const goalX = currentLevel === 1 ? 640 : 770;
     const wave = Math.sin(time * 0.006) * 2;
-    pxRect(638, GROUND_Y - 46, 4, 46, "#e6b84c");
-    pxRect(642, GROUND_Y - 44 + wave * 0.3, 24, 14, "#2e7d32");
-    pxRect(644, GROUND_Y - 42 + wave * 0.3, 20, 10, "#4caf50");
+    pxRect(goalX - 2, GROUND_Y - 46, 4, 46, "#e6b84c");
+    pxRect(goalX + 2, GROUND_Y - 44 + wave * 0.3, 24, 14, "#2e7d32");
+    pxRect(goalX + 4, GROUND_Y - 42 + wave * 0.3, 20, 10, "#4caf50");
     ctx.font = "bold 10px Georgia, serif";
     ctx.fillStyle = "#e6b84c";
-    ctx.fillText("GOAL", 640, GROUND_Y - 54);
+    ctx.fillText("GOAL", goalX, GROUND_Y - 54);
 }
 
 // 11. Gently drifting leaves in the forest air
@@ -384,49 +392,101 @@ function drawDriftingLeaves(time) {
     });
 }
 
-// Render the animated 2D fantasy forest scene
+// Level 2: Muddy swamp water & floating logs
+function drawSwampWater(time) {
+    const waterTop = 368;
+    const waterH = canvas.height - waterTop;
+    pxRect(0, waterTop, canvas.width, waterH, "#2d361c");
+    pxRect(0, waterTop + 8, canvas.width, 22, "#3c4726");
+    pxRect(0, waterTop, canvas.width, 6, "#5a6939");
+
+    // Floating logs in the swamp
+    const logs = [
+        { x: 265, y: 382, w: 54, phase: 0 },
+        { x: 565, y: 392, w: 58, phase: 2.1 }
+    ];
+    logs.forEach((log) => {
+        const bob = Math.sin(time * 0.003 + log.phase) * 2;
+        pxRect(log.x, log.y + bob, log.w, 12, "#4a301d");
+        pxRect(log.x + 2, log.y + 2 + bob, log.w - 4, 4, "#6b472b");
+    });
+}
+
+// Level 2: Moving swamp hazards
+function drawSwampHazards() {
+    if (currentLevel !== 2) return;
+    swampHazards.forEach((h) => {
+        pxRect(h.x, h.y, h.w, h.h, "#6b2d5c");
+        pxRect(h.x + 3, h.y - 3, h.w - 6, 4, "#8c3b78");
+        pxRect(h.x + 4, h.y + 3, 4, 4, "#e6b84c");
+        pxRect(h.x + h.w - 8, h.y + 3, 4, 4, "#e6b84c");
+    });
+}
+
+// Render the animated 2D fantasy forest / swamp scene
 function drawScene(time = 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     drawSky();
     drawMountains();
     drawBackgroundTreeline();
-    drawRiver(time);
 
     const groundY = 340;
-    drawPlatform(0, groundY, 320);
-    drawPlatform(580, groundY, 320);
-    drawBridge();
 
-    drawTree(75, groundY, 1.05, time, 0.0);
-    drawTree(195, groundY, 0.9, time, 1.2);
-    drawBush(135, groundY);
-    drawBush(265, groundY);
-    drawRock(285, groundY, 0.9);
-    drawRock(25, groundY, 0.8);
+    if (currentLevel === 1) {
+        drawRiver(time);
+        drawPlatform(0, groundY, 320);
+        drawPlatform(580, groundY, 320);
+        drawBridge();
 
-    drawTree(705, groundY, 0.95, time, 2.1);
-    drawTree(825, groundY, 1.1, time, 3.4);
-    drawBush(635, groundY);
-    drawBush(765, groundY);
-    drawRock(590, groundY, 0.95);
-    drawRock(860, groundY, 0.75);
+        drawTree(75, groundY, 1.05, time, 0.0);
+        drawTree(195, groundY, 0.9, time, 1.2);
+        drawBush(135, groundY);
+        drawBush(265, groundY);
+        drawRock(285, groundY, 0.9);
+        drawRock(25, groundY, 0.8);
+
+        drawTree(705, groundY, 0.95, time, 2.1);
+        drawTree(825, groundY, 1.1, time, 3.4);
+        drawBush(635, groundY);
+        drawBush(765, groundY);
+        drawRock(590, groundY, 0.95);
+        drawRock(860, groundY, 0.75);
+    } else {
+        drawSwampWater(time);
+        drawPlatform(0, groundY, 220);
+        drawPlatform(400, groundY, 120);
+        drawPlatform(700, groundY, 200);
+        drawBridge();
+
+        drawTree(65, groundY, 1.0, time, 0.5);
+        drawTree(835, groundY, 1.05, time, 2.2);
+        drawRock(140, groundY, 0.85);
+        drawRock(730, groundY, 0.85);
+        drawSwampHazards();
+    }
 
     drawMarkers(time);
 
-    // Cute green goblin on the left grassy platform
+    // Cute green goblin
     drawGoblin(goblin.x, goblin.y, time);
 
     drawDriftingLeaves(time);
 
-    // Level 1 title & two-step instruction banner
+    // Level title & two-step instruction banner
     if (gameState === "playing" || gameState === "crossing") {
         pxRect(16, 14, 240, 28, "rgba(11, 25, 18, 0.78)");
         ctx.font = "bold 14px Georgia, serif";
         ctx.fillStyle = "#e6b84c";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText("Level 1 – Forest Crossing", 26, 28);
+        ctx.fillText(
+            currentLevel === 1
+                ? "Level 1 – Forest Crossing"
+                : "Level 2 – Goblin Swamp",
+            26,
+            28
+        );
 
         if (gameState === "playing") {
             const tip = "Step 1: Hold SPACE to grow bridge  |  Step 2: Release SPACE to place";
@@ -465,14 +525,18 @@ function drawScene(time = 0) {
 
 // Check if the goblin is supported by the left platform, right platform, or placed bridge
 function isSupportedBySurface(x) {
-    const onLeftPlatform = x >= 0 && x <= 320;
-    const onRightPlatform = x >= 580 && x <= 900;
+    const onLeftPlatform =
+        currentLevel === 1 ? x >= 0 && x <= 320 : x >= 0 && x <= 220;
+    const onMiddlePlatform =
+        currentLevel === 2 && x >= 400 && x <= 520;
+    const onRightPlatform =
+        currentLevel === 1 ? x >= 580 && x <= 900 : x >= 700 && x <= 900;
     const onPlacedBridge =
         bridge.state === "placed" &&
         x >= bridge.startX &&
         x <= bridge.startX + bridge.length;
 
-    return onLeftPlatform || onRightPlatform || onPlacedBridge;
+    return onLeftPlatform || onMiddlePlatform || onRightPlatform || onPlacedBridge;
 }
 
 // Update goblin position with platform & bridge collision detection
@@ -486,11 +550,28 @@ function updateGoblin() {
         goblin.x += 2.6;
 
         if (isValid) {
-            if (goblin.x >= 640) {
-                goblin.x = 640;
-                gameState = "won";
-                scoreValue.textContent = String(Number(scoreValue.textContent) + 100);
-                nextLevelBtn.hidden = false;
+            const targetX =
+                currentLevel === 1
+                    ? 640
+                    : bridgeStage === 0
+                    ? 450
+                    : 770;
+            if (goblin.x >= targetX) {
+                goblin.x = targetX;
+                if (currentLevel === 2 && bridgeStage === 0) {
+                    bridgeStage = 1;
+                    bridge.startX = 520;
+                    bridge.length = 0;
+                    bridge.angle = -Math.PI / 2;
+                    bridge.state = "idle";
+                    gameState = "playing";
+                } else {
+                    gameState = "won";
+                    scoreValue.textContent = String(
+                        Number(scoreValue.textContent) + 100
+                    );
+                    nextLevelBtn.hidden = false;
+                }
             }
         } else {
             const fallX =
@@ -573,10 +654,30 @@ function updateBridge() {
     }
 }
 
+// Update Level 2 moving swamp hazards
+function updateHazards() {
+    if (currentLevel !== 2) return;
+    swampHazards.forEach((h) => {
+        h.x += h.speed;
+        if (h.x <= h.minX || h.x + h.w >= h.maxX) {
+            h.speed *= -1;
+        }
+        if (
+            gameState === "playing" &&
+            Math.abs(goblin.x - (h.x + h.w / 2)) < 16 &&
+            goblin.y >= GROUND_Y - 14
+        ) {
+            gameOverReason = "Hit a swamp hazard!";
+            gameState = "gameover";
+        }
+    });
+}
+
 // Animation loop
 function animate(time) {
     updateGoblin();
     updateBridge();
+    updateHazards();
     drawScene(time);
     animationFrameId = requestAnimationFrame(animate);
 }
@@ -593,11 +694,15 @@ function init() {
     if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId);
     }
-    goblin.x = 235;
+    goblin.x = currentLevel === 1 ? 235 : 140;
     goblin.y = GROUND_Y;
     goblin.vy = 0;
     goblin.isOnGround = true;
     goblin.facing = 1;
+    bridgeStage = 0;
+    bridge.startX = currentLevel === 1 ? 320 : 220;
+    bridge.minValidLength = currentLevel === 1 ? 260 : 180;
+    bridge.maxValidLength = currentLevel === 1 ? 320 : 230;
     bridge.length = 0;
     bridge.angle = -Math.PI / 2;
     bridge.state = "idle";
@@ -606,7 +711,7 @@ function init() {
     gameState = "playing";
     gameOverReason = "";
     nextLevelBtn.hidden = true;
-    resetHUD();
+    if (currentLevel === 1) resetHUD();
     animationFrameId = requestAnimationFrame(animate);
 }
 
@@ -643,9 +748,12 @@ window.addEventListener("keyup", (e) => {
 });
 
 nextLevelBtn.addEventListener("click", () => {
-    const nextLvl = Number(levelValue.textContent) + 1;
+    currentLevel = 2;
     init();
-    levelValue.textContent = String(nextLvl);
+    levelValue.textContent = "2";
 });
-restartBtn.addEventListener("click", init);
+restartBtn.addEventListener("click", () => {
+    currentLevel = 1;
+    init();
+});
 window.addEventListener("load", init);
