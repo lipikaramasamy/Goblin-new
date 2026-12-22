@@ -11,6 +11,8 @@ const restartBtn = document.getElementById("restartBtn");
 ctx.imageSmoothingEnabled = false;
 
 let animationFrameId = null;
+let gameState = "playing"; // "playing" | "crossing" | "won" | "gameover"
+let gameOverReason = "";
 
 const GROUND_Y = 340;
 
@@ -39,7 +41,9 @@ const bridge = {
     startX: 320,
     y: GROUND_Y,
     length: 0,
-    maxLength: 320,
+    minValidLength: 260,
+    maxValidLength: 320,
+    maxLength: 380,
     growSpeed: 3.5,
     angle: -Math.PI / 2, // -90deg (vertical) -> 0deg (horizontal)
     rotateSpeed: 0.08,
@@ -322,7 +326,10 @@ function drawBridge() {
     ctx.restore();
 
     // Visual bridge length badge
-    const isConnected = bridge.state === "placed" && bw >= 260;
+    const isConnected =
+        bridge.state === "placed" &&
+        bw >= bridge.minValidLength &&
+        bw <= bridge.maxValidLength;
     const label = isConnected
         ? `Bridge: ${Math.round(bw)}px (Connected!)`
         : `Bridge: ${Math.round(bw)}px`;
@@ -387,6 +394,29 @@ function drawScene(time = 0) {
     drawGoblin(goblin.x, goblin.y, time);
 
     drawDriftingLeaves(time);
+
+    // Win / Game Over overlay
+    if (gameState === "gameover" || gameState === "won") {
+        pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.65)");
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 40px Georgia, serif";
+        ctx.fillStyle = gameState === "won" ? "#6ec476" : "#e66b4c";
+        ctx.fillText(
+            gameState === "won" ? "LEVEL COMPLETE!" : "GAME OVER",
+            canvas.width / 2,
+            canvas.height / 2 - 20
+        );
+        ctx.font = "18px Georgia, serif";
+        ctx.fillStyle = "#f3e5c8";
+        ctx.fillText(
+            gameState === "won"
+                ? "You crossed the Goblin Bridge! Click Restart to play again."
+                : `${gameOverReason} Click Restart to try again.`,
+            canvas.width / 2,
+            canvas.height / 2 + 22
+        );
+    }
 }
 
 // Check if the goblin is supported by the left platform, right platform, or placed bridge
@@ -403,6 +433,42 @@ function isSupportedBySurface(x) {
 
 // Update goblin position with platform & bridge collision detection
 function updateGoblin() {
+    if (gameState === "crossing") {
+        const isValid =
+            bridge.length >= bridge.minValidLength &&
+            bridge.length <= bridge.maxValidLength;
+
+        goblin.facing = 1;
+        goblin.x += 2.6;
+
+        if (isValid) {
+            if (goblin.x >= 640) {
+                goblin.x = 640;
+                gameState = "won";
+                scoreValue.textContent = String(Number(scoreValue.textContent) + 100);
+            }
+        } else {
+            const fallX =
+                bridge.length < bridge.minValidLength
+                    ? bridge.startX + bridge.length + 6
+                    : bridge.startX + bridge.length - 10;
+            if (goblin.x >= fallX) {
+                goblin.vy += goblin.gravity;
+                goblin.y += goblin.vy;
+                if (goblin.y > canvas.height + 40) {
+                    gameOverReason =
+                        bridge.length < bridge.minValidLength
+                            ? "Bridge was too short!"
+                            : "Bridge was too long!";
+                    gameState = "gameover";
+                }
+            }
+        }
+        return;
+    }
+
+    if (gameState !== "playing") return;
+
     if (keys.ArrowLeft) {
         goblin.x -= goblin.speed;
         goblin.facing = -1;
@@ -450,6 +516,7 @@ function updateBridge() {
             bridge.angle = 0;
             bridge.state = "placed";
             bridge.placedTimer = bridge.maxPlacedFrames;
+            gameState = "crossing";
         }
     } else if (bridge.state === "placed") {
         bridge.placedTimer -= 1;
@@ -491,6 +558,8 @@ function init() {
     bridge.state = "idle";
     bridge.placedTimer = 0;
     keys.Space = false;
+    gameState = "playing";
+    gameOverReason = "";
     resetHUD();
     animationFrameId = requestAnimationFrame(animate);
 }
