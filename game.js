@@ -40,7 +40,12 @@ const bridge = {
     y: GROUND_Y,
     length: 0,
     maxLength: 320,
-    growSpeed: 3.5
+    growSpeed: 3.5,
+    angle: -Math.PI / 2, // -90deg (vertical) -> 0deg (horizontal)
+    rotateSpeed: 0.08,
+    state: "idle", // "idle" | "growing" | "rotating" | "placed"
+    placedTimer: 0,
+    maxPlacedFrames: 300 // ~5 seconds
 };
 
 // River ripple state for flowing water effect
@@ -301,26 +306,35 @@ function drawBridge() {
     const by = bridge.y;
     const bw = bridge.length;
 
-    // Wooden plank body
-    pxRect(bx, by, bw, 10, "#7a4e2d");
-    pxRect(bx, by, bw, 4, "#94613b");
-    pxRect(bx, by + 8, bw, 2, "#4a301d");
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(bridge.angle);
+
+    // Wooden plank body (drawn from pivot 0,0 along +X)
+    pxRect(0, 0, bw, 10, "#7a4e2d");
+    pxRect(0, 0, bw, 4, "#94613b");
+    pxRect(0, 8, bw, 2, "#4a301d");
 
     // Pixel plank dividers
-    for (let px = bx + 16; px < bx + bw - 4; px += 16) {
-        pxRect(px, by + 1, 2, 8, "#4a301d");
+    for (let px = 16; px < bw - 4; px += 16) {
+        pxRect(px, 1, 2, 8, "#4a301d");
     }
+    ctx.restore();
 
     // Visual bridge length badge
-    const label = `Bridge: ${Math.round(bw)}px`;
-    const badgeX = bx + bw / 2;
-    const badgeY = by - 18;
+    const isConnected = bridge.state === "placed" && bw >= 260;
+    const label = isConnected
+        ? `Bridge: ${Math.round(bw)}px (Connected!)`
+        : `Bridge: ${Math.round(bw)}px`;
+    const badgeX = bx + (bridge.state === "growing" ? 0 : bw / 2);
+    const badgeY = bridge.state === "growing" ? by - bw - 18 : by - 18;
+
     ctx.font = "bold 13px Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const textW = ctx.measureText(label).width + 14;
     pxRect(badgeX - textW / 2, badgeY - 11, textW, 22, "rgba(11, 25, 18, 0.8)");
-    ctx.fillStyle = "#e6b84c";
+    ctx.fillStyle = isConnected ? "#6ec476" : "#e6b84c";
     ctx.fillText(label, badgeX, badgeY);
 }
 
@@ -386,8 +400,10 @@ function updateGoblin() {
         goblin.facing = 1;
     }
 
+    const currentMaxX =
+        bridge.state === "placed" && bridge.length >= 260 ? 878 : goblin.maxX;
     if (goblin.x < goblin.minX) goblin.x = goblin.minX;
-    if (goblin.x > goblin.maxX) goblin.x = goblin.maxX;
+    if (goblin.x > currentMaxX) goblin.x = currentMaxX;
 
     // Apply gravity and vertical movement
     goblin.vy += goblin.gravity;
@@ -401,10 +417,26 @@ function updateGoblin() {
     }
 }
 
-// Grow temporary wooden bridge while Spacebar is held
+// Grow, rotate downward, and temporarily hold the wooden bridge
 function updateBridge() {
-    if (keys.Space && bridge.length < bridge.maxLength) {
-        bridge.length = Math.min(bridge.length + bridge.growSpeed, bridge.maxLength);
+    if (bridge.state === "growing") {
+        if (keys.Space && bridge.length < bridge.maxLength) {
+            bridge.length = Math.min(bridge.length + bridge.growSpeed, bridge.maxLength);
+        }
+    } else if (bridge.state === "rotating") {
+        bridge.angle += bridge.rotateSpeed;
+        if (bridge.angle >= 0) {
+            bridge.angle = 0;
+            bridge.state = "placed";
+            bridge.placedTimer = bridge.maxPlacedFrames;
+        }
+    } else if (bridge.state === "placed") {
+        bridge.placedTimer -= 1;
+        if (bridge.placedTimer <= 0 && goblin.x <= goblin.maxX) {
+            bridge.state = "idle";
+            bridge.length = 0;
+            bridge.angle = -Math.PI / 2;
+        }
     }
 }
 
@@ -434,6 +466,9 @@ function init() {
     goblin.isOnGround = true;
     goblin.facing = 1;
     bridge.length = 0;
+    bridge.angle = -Math.PI / 2;
+    bridge.state = "idle";
+    bridge.placedTimer = 0;
     keys.Space = false;
     resetHUD();
     animationFrameId = requestAnimationFrame(animate);
@@ -446,6 +481,11 @@ window.addEventListener("keydown", (e) => {
     }
     if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
+        if (!keys.Space && bridge.state === "idle") {
+            bridge.state = "growing";
+            bridge.length = 0;
+            bridge.angle = -Math.PI / 2;
+        }
         keys.Space = true;
         if (goblin.isOnGround) {
             goblin.vy = goblin.jumpStrength;
@@ -460,6 +500,9 @@ window.addEventListener("keyup", (e) => {
     }
     if (e.code === "Space" || e.key === " ") {
         keys.Space = false;
+        if (bridge.state === "growing") {
+            bridge.state = "rotating";
+        }
     }
 });
 
