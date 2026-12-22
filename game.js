@@ -545,19 +545,47 @@ function drawScene(time = 0) {
             292
         );
     } else if (gameState === "gameover") {
-        pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.7)");
+        pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.78)");
+
+        // Fantasy Game Over card
+        pxRect(220, 115, 460, 260, "#2c1d12");
+        pxRect(224, 119, 452, 252, "#1a120c");
+        ctx.strokeStyle = "#e66b4c";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(220, 115, 460, 260);
+
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "bold 40px Georgia, serif";
+        ctx.font = "bold 36px Georgia, serif";
         ctx.fillStyle = "#e66b4c";
-        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
-        ctx.font = "18px Georgia, serif";
+        ctx.fillText("GAME OVER", canvas.width / 2, 155);
+
+        // Sad goblin pixel-art illustration
+        const gx = canvas.width / 2;
+        const gy = 218;
+        // Droopy ears
+        pxRect(gx - 24, gy - 6, 8, 6, "#4f8f3d");
+        pxRect(gx + 16, gy - 6, 8, 6, "#4f8f3d");
+        // Head
+        pxRect(gx - 16, gy - 16, 32, 24, "#5ea847");
+        // Sad eyes + tiny tear
+        pxRect(gx - 9, gy - 8, 6, 4, "#141a14");
+        pxRect(gx + 3, gy - 8, 6, 4, "#141a14");
+        pxRect(gx - 8, gy - 2, 3, 4, "#6ec4f0");
+        // Sad frown
+        pxRect(gx - 6, gy + 3, 12, 2, "#2c5421");
+        pxRect(gx - 8, gy + 5, 3, 2, "#2c5421");
+        pxRect(gx + 5, gy + 5, 3, 2, "#2c5421");
+
+        ctx.font = "bold 20px Georgia, serif";
+        ctx.fillStyle = "#e6b84c";
+        ctx.fillText(`Final Score: ${score}`, canvas.width / 2, 272);
+
+        ctx.font = "15px Georgia, serif";
         ctx.fillStyle = "#f3e5c8";
-        ctx.fillText(
-            `${gameOverReason} Click Restart to try again.`,
-            canvas.width / 2,
-            canvas.height / 2 + 22
-        );
+        ctx.fillText(gameOverReason || "Better luck next time!", canvas.width / 2, 305);
+        ctx.fillStyle = "#b88b2e";
+        ctx.fillText("Click Restart below to try again.", canvas.width / 2, 338);
     }
 }
 
@@ -828,7 +856,9 @@ nextLevelBtn.addEventListener("click", () => {
     levelValue.textContent = "2";
 });
 restartBtn.addEventListener("click", () => {
-    currentLevel = 1;
+    score = 0;
+    scoreValue.textContent = "0";
     init();
+    levelValue.textContent = String(currentLevel);
 });
 window.addEventListener("load", init);
