@@ -17,6 +17,8 @@ let animationFrameId = null;
 let currentLevel = 1;
 let bridgeStage = 0; // Level 2: 0 = first gap, 1 = second gap
 let score = 0;
+let timeRemaining = 60;
+let lastSecondTime = 0;
 let gameState = "playing"; // "playing" | "crossing" | "won" | "gameover"
 let gameOverReason = "";
 
@@ -688,8 +690,32 @@ function updateHazards() {
     });
 }
 
+function formatTimer(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function updateTimer(time) {
+    if (gameState !== "playing" && gameState !== "crossing") return;
+    if (lastSecondTime === 0) {
+        lastSecondTime = time;
+        return;
+    }
+    if (time - lastSecondTime >= 1000) {
+        lastSecondTime += 1000;
+        timeRemaining = Math.max(0, timeRemaining - 1);
+        timerValue.textContent = formatTimer(timeRemaining);
+        if (timeRemaining === 0) {
+            gameOverReason = "Time's up!";
+            gameState = "gameover";
+        }
+    }
+}
+
 // Animation loop
 function animate(time) {
+    updateTimer(time);
     updateGoblin();
     updateBridge();
     updateHazards();
@@ -729,6 +755,9 @@ function init() {
     gameOverReason = "";
     nextLevelBtn.hidden = true;
     if (currentLevel === 1) resetHUD();
+    timeRemaining = currentLevel === 1 ? 60 : 75;
+    lastSecondTime = 0;
+    timerValue.textContent = formatTimer(timeRemaining);
     animationFrameId = requestAnimationFrame(animate);
 }
 
