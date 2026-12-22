@@ -12,10 +12,17 @@ ctx.imageSmoothingEnabled = false;
 
 let animationFrameId = null;
 
+const GROUND_Y = 340;
+
 // Goblin state & keyboard input
 const goblin = {
     x: 235,
+    y: GROUND_Y,
+    vy: 0,
     speed: 3,
+    gravity: 0.5,
+    jumpStrength: -10.5,
+    isOnGround: true,
     facing: 1, // 1 = right, -1 = left
     minX: 22,
     maxX: 298
@@ -321,7 +328,7 @@ function drawScene(time = 0) {
     drawRock(860, groundY, 0.75);
 
     // Cute green goblin on the left grassy platform
-    drawGoblin(goblin.x, groundY, time);
+    drawGoblin(goblin.x, goblin.y, time);
 
     drawDriftingLeaves(time);
 }
@@ -339,6 +346,17 @@ function updateGoblin() {
 
     if (goblin.x < goblin.minX) goblin.x = goblin.minX;
     if (goblin.x > goblin.maxX) goblin.x = goblin.maxX;
+
+    // Apply gravity and vertical movement
+    goblin.vy += goblin.gravity;
+    goblin.y += goblin.vy;
+
+    // Accurate platform landing collision
+    if (goblin.y >= GROUND_Y) {
+        goblin.y = GROUND_Y;
+        goblin.vy = 0;
+        goblin.isOnGround = true;
+    }
 }
 
 // Animation loop
@@ -361,6 +379,9 @@ function init() {
         cancelAnimationFrame(animationFrameId);
     }
     goblin.x = 235;
+    goblin.y = GROUND_Y;
+    goblin.vy = 0;
+    goblin.isOnGround = true;
     goblin.facing = 1;
     resetHUD();
     animationFrameId = requestAnimationFrame(animate);
@@ -370,6 +391,13 @@ window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         keys[e.key] = true;
+    }
+    if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        if (goblin.isOnGround) {
+            goblin.vy = goblin.jumpStrength;
+            goblin.isOnGround = false;
+        }
     }
 });
 
