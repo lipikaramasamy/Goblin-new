@@ -30,7 +30,17 @@ const goblin = {
 
 const keys = {
     ArrowLeft: false,
-    ArrowRight: false
+    ArrowRight: false,
+    Space: false
+};
+
+// Temporary wooden bridge state
+const bridge = {
+    startX: 320,
+    y: GROUND_Y,
+    length: 0,
+    maxLength: 320,
+    growSpeed: 3.5
 };
 
 // River ripple state for flowing water effect
@@ -283,7 +293,38 @@ function drawGoblin(x, groundY, time = 0) {
     pxRect(x - 2, groundY - 32 + breath, 6, 2, "#2c5421");
 }
 
-// 10. Gently drifting leaves in the forest air
+// 10. Temporary wooden bridge & visual length indicator
+function drawBridge() {
+    if (bridge.length <= 0) return;
+
+    const bx = bridge.startX;
+    const by = bridge.y;
+    const bw = bridge.length;
+
+    // Wooden plank body
+    pxRect(bx, by, bw, 10, "#7a4e2d");
+    pxRect(bx, by, bw, 4, "#94613b");
+    pxRect(bx, by + 8, bw, 2, "#4a301d");
+
+    // Pixel plank dividers
+    for (let px = bx + 16; px < bx + bw - 4; px += 16) {
+        pxRect(px, by + 1, 2, 8, "#4a301d");
+    }
+
+    // Visual bridge length badge
+    const label = `Bridge: ${Math.round(bw)}px`;
+    const badgeX = bx + bw / 2;
+    const badgeY = by - 18;
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const textW = ctx.measureText(label).width + 14;
+    pxRect(badgeX - textW / 2, badgeY - 11, textW, 22, "rgba(11, 25, 18, 0.8)");
+    ctx.fillStyle = "#e6b84c";
+    ctx.fillText(label, badgeX, badgeY);
+}
+
+// 11. Gently drifting leaves in the forest air
 function drawDriftingLeaves(time) {
     driftingLeaves.forEach((leaf) => {
         leaf.x += leaf.speedX + Math.sin(time * 0.002 + leaf.phase) * 0.15;
@@ -312,6 +353,7 @@ function drawScene(time = 0) {
     const groundY = 340;
     drawPlatform(0, groundY, 320);
     drawPlatform(580, groundY, 320);
+    drawBridge();
 
     drawTree(75, groundY, 1.05, time, 0.0);
     drawTree(195, groundY, 0.9, time, 1.2);
@@ -359,9 +401,17 @@ function updateGoblin() {
     }
 }
 
+// Grow temporary wooden bridge while Spacebar is held
+function updateBridge() {
+    if (keys.Space && bridge.length < bridge.maxLength) {
+        bridge.length = Math.min(bridge.length + bridge.growSpeed, bridge.maxLength);
+    }
+}
+
 // Animation loop
 function animate(time) {
     updateGoblin();
+    updateBridge();
     drawScene(time);
     animationFrameId = requestAnimationFrame(animate);
 }
@@ -383,6 +433,8 @@ function init() {
     goblin.vy = 0;
     goblin.isOnGround = true;
     goblin.facing = 1;
+    bridge.length = 0;
+    keys.Space = false;
     resetHUD();
     animationFrameId = requestAnimationFrame(animate);
 }
@@ -394,6 +446,7 @@ window.addEventListener("keydown", (e) => {
     }
     if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
+        keys.Space = true;
         if (goblin.isOnGround) {
             goblin.vy = goblin.jumpStrength;
             goblin.isOnGround = false;
@@ -404,6 +457,9 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         keys[e.key] = false;
+    }
+    if (e.code === "Space" || e.key === " ") {
+        keys.Space = false;
     }
 });
 
