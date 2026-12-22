@@ -12,6 +12,20 @@ ctx.imageSmoothingEnabled = false;
 
 let animationFrameId = null;
 
+// Goblin state & keyboard input
+const goblin = {
+    x: 235,
+    speed: 3,
+    facing: 1, // 1 = right, -1 = left
+    minX: 22,
+    maxX: 298
+};
+
+const keys = {
+    ArrowLeft: false,
+    ArrowRight: false
+};
+
 // River ripple state for flowing water effect
 const riverRipples = [
     { x: 330, y: 392, w: 36, speed: 0.35 },
@@ -244,15 +258,17 @@ function drawGoblin(x, groundY, time = 0) {
     pxRect(x - 12, groundY - 46 + breath, 24, 18, "#5ea847");
     pxRect(x - 10, groundY - 48 + breath, 20, 4, "#74c259");
 
-    // Cute eyes (open or blinking)
+    // Cute eyes (open or blinking, facing movement direction)
+    const eyeOffset = goblin.facing === 1 ? 0 : -4;
     if (isBlinking) {
-        pxRect(x - 4, groundY - 38 + breath, 6, 2, "#2c5421");
-        pxRect(x + 4, groundY - 38 + breath, 6, 2, "#2c5421");
+        pxRect(x - 4 + eyeOffset, groundY - 38 + breath, 6, 2, "#2c5421");
+        pxRect(x + 4 + eyeOffset, groundY - 38 + breath, 6, 2, "#2c5421");
     } else {
-        pxRect(x - 4, groundY - 41 + breath, 6, 6, "#ffffff");
-        pxRect(x + 4, groundY - 41 + breath, 6, 6, "#ffffff");
-        pxRect(x - 1, groundY - 39 + breath, 3, 4, "#141a14");
-        pxRect(x + 7, groundY - 39 + breath, 3, 4, "#141a14");
+        pxRect(x - 4 + eyeOffset, groundY - 41 + breath, 6, 6, "#ffffff");
+        pxRect(x + 4 + eyeOffset, groundY - 41 + breath, 6, 6, "#ffffff");
+        const pupilShift = goblin.facing === 1 ? 3 : 0;
+        pxRect(x - 4 + eyeOffset + pupilShift, groundY - 39 + breath, 3, 4, "#141a14");
+        pxRect(x + 4 + eyeOffset + pupilShift, groundY - 39 + breath, 3, 4, "#141a14");
     }
 
     // Tiny nose & smile
@@ -304,14 +320,30 @@ function drawScene(time = 0) {
     drawRock(590, groundY, 0.95);
     drawRock(860, groundY, 0.75);
 
-    // Cute green goblin standing on the left grassy platform
-    drawGoblin(235, groundY, time);
+    // Cute green goblin on the left grassy platform
+    drawGoblin(goblin.x, groundY, time);
 
     drawDriftingLeaves(time);
 }
 
+// Update goblin position within left platform boundaries
+function updateGoblin() {
+    if (keys.ArrowLeft) {
+        goblin.x -= goblin.speed;
+        goblin.facing = -1;
+    }
+    if (keys.ArrowRight) {
+        goblin.x += goblin.speed;
+        goblin.facing = 1;
+    }
+
+    if (goblin.x < goblin.minX) goblin.x = goblin.minX;
+    if (goblin.x > goblin.maxX) goblin.x = goblin.maxX;
+}
+
 // Animation loop
 function animate(time) {
+    updateGoblin();
     drawScene(time);
     animationFrameId = requestAnimationFrame(animate);
 }
@@ -328,9 +360,24 @@ function init() {
     if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId);
     }
+    goblin.x = 235;
+    goblin.facing = 1;
     resetHUD();
     animationFrameId = requestAnimationFrame(animate);
 }
+
+window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        keys[e.key] = true;
+    }
+});
+
+window.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        keys[e.key] = false;
+    }
+});
 
 restartBtn.addEventListener("click", init);
 window.addEventListener("load", init);
