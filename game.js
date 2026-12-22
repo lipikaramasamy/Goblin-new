@@ -6,6 +6,7 @@ const levelValue = document.getElementById("levelValue");
 const scoreValue = document.getElementById("scoreValue");
 const timerValue = document.getElementById("timerValue");
 const restartBtn = document.getElementById("restartBtn");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
 
 // Keep pixel art crisp
 ctx.imageSmoothingEnabled = false;
@@ -345,6 +346,27 @@ function drawBridge() {
     ctx.fillText(label, badgeX, badgeY);
 }
 
+// Starting point & destination markers
+function drawMarkers(time) {
+    // Start sign on left platform (x = 195)
+    pxRect(193, GROUND_Y - 28, 4, 28, "#5c3a21");
+    pxRect(181, GROUND_Y - 38, 28, 12, "#7a4e2d");
+    ctx.font = "bold 9px Georgia, serif";
+    ctx.fillStyle = "#f3e5c8";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("START", 195, GROUND_Y - 32);
+
+    // Destination flag on right platform (x = 640)
+    const wave = Math.sin(time * 0.006) * 2;
+    pxRect(638, GROUND_Y - 46, 4, 46, "#e6b84c");
+    pxRect(642, GROUND_Y - 44 + wave * 0.3, 24, 14, "#2e7d32");
+    pxRect(644, GROUND_Y - 42 + wave * 0.3, 20, 10, "#4caf50");
+    ctx.font = "bold 10px Georgia, serif";
+    ctx.fillStyle = "#e6b84c";
+    ctx.fillText("GOAL", 640, GROUND_Y - 54);
+}
+
 // 11. Gently drifting leaves in the forest air
 function drawDriftingLeaves(time) {
     driftingLeaves.forEach((leaf) => {
@@ -389,6 +411,8 @@ function drawScene(time = 0) {
     drawBush(765, groundY);
     drawRock(590, groundY, 0.95);
     drawRock(860, groundY, 0.75);
+
+    drawMarkers(time);
 
     // Cute green goblin on the left grassy platform
     drawGoblin(goblin.x, goblin.y, time);
@@ -466,6 +490,7 @@ function updateGoblin() {
                 goblin.x = 640;
                 gameState = "won";
                 scoreValue.textContent = String(Number(scoreValue.textContent) + 100);
+                nextLevelBtn.hidden = false;
             }
         } else {
             const fallX =
@@ -580,6 +605,7 @@ function init() {
     keys.Space = false;
     gameState = "playing";
     gameOverReason = "";
+    nextLevelBtn.hidden = true;
     resetHUD();
     animationFrameId = requestAnimationFrame(animate);
 }
@@ -616,5 +642,10 @@ window.addEventListener("keyup", (e) => {
     }
 });
 
+nextLevelBtn.addEventListener("click", () => {
+    const nextLvl = Number(levelValue.textContent) + 1;
+    init();
+    levelValue.textContent = String(nextLvl);
+});
 restartBtn.addEventListener("click", init);
 window.addEventListener("load", init);
