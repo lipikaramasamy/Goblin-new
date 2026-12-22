@@ -38,6 +38,12 @@ const swampHazards = [
     { x: 720, y: GROUND_Y - 14, w: 22, h: 14, minX: 705, maxX: 810, speed: 1.4 }
 ];
 
+// Level 3+ moving goblin patrol obstacles
+const ruinsPatrols = [
+    { x: 430, y: GROUND_Y - 26, w: 20, h: 26, minX: 410, maxX: 495, speed: 1.5 },
+    { x: 730, y: GROUND_Y - 26, w: 20, h: 26, minX: 705, maxX: 810, speed: 1.8 }
+];
+
 // Goblin state & keyboard input
 const goblin = {
     x: 235,
@@ -474,6 +480,16 @@ function drawStonePlatform(x, y, w) {
     }
 }
 
+function drawRuinsPatrols() {
+    if (currentLevel < 3) return;
+    ruinsPatrols.forEach((p) => {
+        pxRect(p.x, p.y + 8, p.w, 18, "#434957"); // Armor
+        pxRect(p.x + 2, p.y, p.w - 4, 10, "#4f8f3d"); // Goblin head
+        pxRect(p.x + 4, p.y + 3, 4, 3, "#e66b4c"); // Glowing red eye
+        pxRect(p.x + p.w - 8, p.y + 3, 4, 3, "#e66b4c");
+    });
+}
+
 // Render the animated 2D fantasy forest / swamp / ruins scene
 function drawScene(time = 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -517,6 +533,7 @@ function drawScene(time = 0) {
         drawRock(145, groundY, 0.8);
         drawRock(735, groundY, 0.9);
         drawRock(830, groundY, 1.05);
+        drawRuinsPatrols();
     } else {
         drawSwampWater(time);
         drawPlatform(0, groundY, 220);
@@ -783,10 +800,11 @@ function updateBridge() {
     }
 }
 
-// Update Level 2 moving swamp hazards
+// Update Level 2 swamp hazards & Level 3+ goblin patrols
 function updateHazards() {
-    if (currentLevel !== 2) return;
-    swampHazards.forEach((h) => {
+    const activeList =
+        currentLevel === 2 ? swampHazards : currentLevel >= 3 ? ruinsPatrols : [];
+    activeList.forEach((h) => {
         h.x += h.speed;
         if (h.x <= h.minX || h.x + h.w >= h.maxX) {
             h.speed *= -1;
@@ -794,9 +812,12 @@ function updateHazards() {
         if (
             gameState === "playing" &&
             Math.abs(goblin.x - (h.x + h.w / 2)) < 16 &&
-            goblin.y >= GROUND_Y - 14
+            goblin.y >= GROUND_Y - h.h
         ) {
-            gameOverReason = "Hit a swamp hazard!";
+            gameOverReason =
+                currentLevel === 2
+                    ? "Hit a swamp hazard!"
+                    : "Caught by a ruins patrol!";
             gameState = "gameover";
         }
     });
@@ -856,7 +877,8 @@ function init() {
     bridgeStage = 0;
     bridge.startX = currentLevel === 1 ? 320 : 220;
     bridge.minValidLength = currentLevel === 1 ? 260 : 180;
-    bridge.maxValidLength = currentLevel === 1 ? 320 : 230;
+    bridge.maxValidLength =
+        currentLevel === 1 ? 320 : currentLevel === 2 ? 230 : 210;
     bridge.growSpeed = currentLevel === 1 ? 3.5 : 4.4 + (currentLevel - 2) * 0.4;
     bridge.length = 0;
     bridge.angle = -Math.PI / 2;
