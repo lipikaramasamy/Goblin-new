@@ -10,6 +10,41 @@ const restartBtn = document.getElementById("restartBtn");
 // Keep pixel art crisp
 ctx.imageSmoothingEnabled = false;
 
+let animationFrameId = null;
+
+// River ripple state for flowing water effect
+const riverRipples = [
+    { x: 330, y: 392, w: 36, speed: 0.35 },
+    { x: 420, y: 406, w: 48, speed: 0.28 },
+    { x: 505, y: 388, w: 32, speed: 0.42 },
+    { x: 360, y: 430, w: 44, speed: 0.30 },
+    { x: 455, y: 446, w: 52, speed: 0.25 },
+    { x: 335, y: 468, w: 38, speed: 0.38 },
+    { x: 490, y: 472, w: 42, speed: 0.32 },
+    { x: 405, y: 486, w: 30, speed: 0.40 }
+];
+
+// Small water sparkles
+const waterSparkles = [
+    { x: 350, y: 380, phase: 0.0 },
+    { x: 410, y: 396, phase: 1.4 },
+    { x: 475, y: 378, phase: 2.8 },
+    { x: 535, y: 412, phase: 0.7 },
+    { x: 385, y: 440, phase: 2.1 },
+    { x: 460, y: 458, phase: 3.5 },
+    { x: 520, y: 435, phase: 4.2 },
+    { x: 345, y: 476, phase: 1.9 }
+];
+
+// Gently drifting forest leaves
+const driftingLeaves = [
+    { x: 110, y: 210, speedX: 0.25, speedY: 0.18, phase: 0.2, color: "#48a352" },
+    { x: 220, y: 170, speedX: 0.20, speedY: 0.15, phase: 1.5, color: "#6ec476" },
+    { x: 700, y: 195, speedX: -0.22, speedY: 0.16, phase: 2.4, color: "#48a352" },
+    { x: 810, y: 150, speedX: -0.18, speedY: 0.20, phase: 3.8, color: "#e6b84c" },
+    { x: 450, y: 230, speedX: 0.15, speedY: 0.14, phase: 4.6, color: "#6ec476" }
+];
+
 // Helper to draw a crisp pixel-aligned rectangle
 function pxRect(x, y, w, h, color) {
     ctx.fillStyle = color;
@@ -27,7 +62,6 @@ function drawSky() {
     ];
     bands.forEach((b) => pxRect(0, b.y, canvas.width, b.h, b.color));
 
-    // Pixel stars
     const stars = [
         [80, 40, 3], [160, 85, 2], [245, 32, 3], [330, 68, 2],
         [430, 28, 3], [520, 55, 2], [610, 42, 3], [820, 50, 2],
@@ -35,7 +69,6 @@ function drawSky() {
     ];
     stars.forEach(([sx, sy, size]) => pxRect(sx, sy, size, size, "#f3e5c8"));
 
-    // Pixel moon with soft halo
     pxRect(700, 48, 64, 64, "rgba(243, 229, 200, 0.14)");
     pxRect(708, 56, 48, 48, "rgba(243, 229, 200, 0.25)");
     pxRect(716, 64, 32, 32, "#f3e5c8");
@@ -62,7 +95,6 @@ function drawMountains() {
             const rowX = p.x + (p.w - rowW) / 2;
             const rowY = p.baseY - p.h + i * stepH;
             pxRect(rowX, rowY, rowW, stepH + 1, p.color);
-            // Moonlit right ridge
             pxRect(rowX + rowW * 0.55, rowY, rowW * 0.45, stepH + 1, p.highlight);
         }
     });
@@ -77,8 +109,8 @@ function drawBackgroundTreeline() {
     }
 }
 
-// 4. Blue river in the middle (x: 320 to 580)
-function drawRiver() {
+// 4. Flowing blue river with ripples and sparkles
+function drawRiver(time) {
     const riverX = 310;
     const riverW = 280;
     const waterTop = 368;
@@ -88,17 +120,35 @@ function drawRiver() {
     pxRect(riverX, waterTop, riverW, waterH, "#144b7a");
     // Mid-tone water band
     pxRect(riverX, waterTop + 8, riverW, 24, "#1d659e");
-    // Surface foam / bank edge
-    pxRect(riverX, waterTop, riverW, 6, "#4da6d9");
+    // Gentle surface shimmer
+    const waveShift = Math.sin(time * 0.003) * 2;
+    pxRect(riverX, waterTop + waveShift * 0.4, riverW, 6, "#4da6d9");
 
-    // Pixel water ripples
-    const ripples = [
-        [340, 392, 36], [420, 405, 48], [500, 388, 32],
-        [365, 430, 44], [455, 445, 52], [335, 468, 38],
-        [490, 472, 42], [410, 484, 30]
-    ];
-    ripples.forEach(([rx, ry, rw]) => {
-        pxRect(rx, ry, rw, 4, "#6ec4f0");
+    // Flowing pixel water ripples
+    riverRipples.forEach((r) => {
+        r.x += r.speed;
+        if (r.x > riverX + riverW) {
+            r.x = riverX - r.w;
+        }
+        const visibleX = Math.max(r.x, riverX);
+        const visibleEnd = Math.min(r.x + r.w, riverX + riverW);
+        const visibleW = visibleEnd - visibleX;
+        if (visibleW > 0) {
+            pxRect(visibleX, r.y, visibleW, 4, "#6ec4f0");
+        }
+    });
+
+    // Small twinkling water sparkles
+    waterSparkles.forEach((s) => {
+        const glow = (Math.sin(time * 0.004 + s.phase) + 1) * 0.5;
+        if (glow > 0.35) {
+            ctx.fillStyle = `rgba(243, 248, 255, ${(glow * 0.85).toFixed(2)})`;
+            ctx.fillRect(s.x, s.y, 4, 4);
+            if (glow > 0.75) {
+                ctx.fillRect(s.x - 2, s.y + 1, 8, 2);
+                ctx.fillRect(s.x + 1, s.y - 2, 2, 8);
+            }
+        }
     });
 }
 
@@ -106,40 +156,37 @@ function drawRiver() {
 function drawPlatform(x, y, w) {
     const h = canvas.height - y;
 
-    // Earth / cliff body
     pxRect(x, y + 16, w, h - 16, "#4a301d");
     pxRect(x, y + 16, w, 10, "#382314");
 
-    // Pixel earth texture blocks
     for (let bx = x + 12; bx < x + w - 20; bx += 36) {
         pxRect(bx, y + 36, 18, 10, "#5c3c24");
         pxRect(bx + 14, y + 64, 22, 12, "#3b2516");
         pxRect(bx + 4, y + 98, 16, 10, "#5c3c24");
     }
 
-    // Lush grass top
     pxRect(x, y, w, 16, "#2e7d32");
     pxRect(x, y, w, 6, "#4caf50");
 
-    // Pixel grass overhang tufts
     for (let gx = x + 6; gx < x + w - 10; gx += 18) {
         pxRect(gx, y + 16, 8, 6, "#2e7d32");
     }
 }
 
-// 6. Pixel-art trees
-function drawTree(x, groundY, scale = 1) {
+// 6. Pixel-art trees with gently swaying leaves
+function drawTree(x, groundY, scale, time, phase) {
     const s = scale;
+    const sway = Math.sin(time * 0.002 + phase) * 2.5;
+
     // Trunk
     pxRect(x - 8 * s, groundY - 56 * s, 16 * s, 56 * s, "#5c3a21");
     pxRect(x - 2 * s, groundY - 56 * s, 6 * s, 56 * s, "#754c29");
 
-    // Layered pixel foliage
-    pxRect(x - 34 * s, groundY - 82 * s, 68 * s, 32 * s, "#1b4d23");
-    pxRect(x - 26 * s, groundY - 106 * s, 52 * s, 30 * s, "#24662e");
-    pxRect(x - 16 * s, groundY - 124 * s, 32 * s, 22 * s, "#31823c");
-    // Highlight leaves
-    pxRect(x - 12 * s, groundY - 118 * s, 14 * s, 10 * s, "#48a352");
+    // Layered pixel foliage with gentle breeze sway
+    pxRect(x - 34 * s + sway * 0.4, groundY - 82 * s, 68 * s, 32 * s, "#1b4d23");
+    pxRect(x - 26 * s + sway * 0.7, groundY - 106 * s, 52 * s, 30 * s, "#24662e");
+    pxRect(x - 16 * s + sway, groundY - 124 * s, 32 * s, 22 * s, "#31823c");
+    pxRect(x - 12 * s + sway, groundY - 118 * s, 14 * s, 10 * s, "#48a352");
 }
 
 // 7. Pixel-art bushes
@@ -147,7 +194,6 @@ function drawBush(x, groundY) {
     pxRect(x - 20, groundY - 18, 40, 18, "#1e5927");
     pxRect(x - 14, groundY - 26, 28, 12, "#2b7836");
     pxRect(x - 8, groundY - 22, 8, 6, "#48a352");
-    // Tiny fantasy berries
     pxRect(x - 10, groundY - 12, 4, 4, "#e6b84c");
     pxRect(x + 6, groundY - 16, 4, 4, "#e6b84c");
 }
@@ -161,35 +207,57 @@ function drawRock(x, groundY, size = 1) {
     pxRect(x + 4 * size, groundY - h + 2 * size, 8 * size, 4 * size, "#9aa6b2");
 }
 
-// Render the complete 2D fantasy forest scene
-function drawScene() {
+// 9. Gently drifting leaves in the forest air
+function drawDriftingLeaves(time) {
+    driftingLeaves.forEach((leaf) => {
+        leaf.x += leaf.speedX + Math.sin(time * 0.002 + leaf.phase) * 0.15;
+        leaf.y += leaf.speedY;
+
+        if (leaf.y > 345) {
+            leaf.y = 140;
+            leaf.x = (leaf.x + 180) % canvas.width;
+        }
+        if (leaf.x < 0) leaf.x = canvas.width;
+        if (leaf.x > canvas.width) leaf.x = 0;
+
+        pxRect(leaf.x, leaf.y, 4, 4, leaf.color);
+    });
+}
+
+// Render the animated 2D fantasy forest scene
+function drawScene(time = 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     drawSky();
     drawMountains();
     drawBackgroundTreeline();
-    drawRiver();
+    drawRiver(time);
 
     const groundY = 340;
-    // Left and right grassy platforms
     drawPlatform(0, groundY, 320);
     drawPlatform(580, groundY, 320);
 
-    // Left side flora & rocks
-    drawTree(75, groundY, 1.05);
-    drawTree(195, groundY, 0.9);
+    drawTree(75, groundY, 1.05, time, 0.0);
+    drawTree(195, groundY, 0.9, time, 1.2);
     drawBush(135, groundY);
     drawBush(265, groundY);
     drawRock(285, groundY, 0.9);
     drawRock(25, groundY, 0.8);
 
-    // Right side flora & rocks
-    drawTree(705, groundY, 0.95);
-    drawTree(825, groundY, 1.1);
+    drawTree(705, groundY, 0.95, time, 2.1);
+    drawTree(825, groundY, 1.1, time, 3.4);
     drawBush(635, groundY);
     drawBush(765, groundY);
     drawRock(590, groundY, 0.95);
     drawRock(860, groundY, 0.75);
+
+    drawDriftingLeaves(time);
+}
+
+// Animation loop
+function animate(time) {
+    drawScene(time);
+    animationFrameId = requestAnimationFrame(animate);
 }
 
 // Reset HUD display values
@@ -199,10 +267,13 @@ function resetHUD() {
     timerValue.textContent = "00:00";
 }
 
-// Initialize the interface and scene
+// Initialize the interface and start the scene animation
 function init() {
+    if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+    }
     resetHUD();
-    drawScene();
+    animationFrameId = requestAnimationFrame(animate);
 }
 
 restartBtn.addEventListener("click", init);
