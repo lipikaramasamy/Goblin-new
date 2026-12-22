@@ -16,8 +16,14 @@ const GROUND_Y = 340;
 let animationFrameId = null;
 let currentLevel = 1;
 let bridgeStage = 0; // Level 2: 0 = first gap, 1 = second gap
+let score = 0;
 let gameState = "playing"; // "playing" | "crossing" | "won" | "gameover"
 let gameOverReason = "";
+
+function addScore(points) {
+    score += points;
+    scoreValue.textContent = String(score);
+}
 
 // Level 2 moving swamp hazards
 const swampHazards = [
@@ -560,6 +566,7 @@ function updateGoblin() {
             if (goblin.x >= targetX) {
                 goblin.x = targetX;
                 if (currentLevel === 2 && bridgeStage === 0) {
+                    addScore(100);
                     bridgeStage = 1;
                     bridge.startX = 520;
                     bridge.length = 0;
@@ -567,10 +574,8 @@ function updateGoblin() {
                     bridge.state = "idle";
                     gameState = "playing";
                 } else {
+                    addScore(100);
                     gameState = "won";
-                    scoreValue.textContent = String(
-                        Number(scoreValue.textContent) + 100
-                    );
                     nextLevelBtn.hidden = false;
                 }
             }
@@ -643,6 +648,15 @@ function updateBridge() {
             bridge.angle = 0;
             bridge.state = "placed";
             bridge.placedTimer = bridge.maxPlacedFrames;
+            if (
+                bridge.length >= bridge.minValidLength &&
+                bridge.length <= bridge.maxValidLength
+            ) {
+                addScore(50); // Successful bridge construction
+                if (bridge.length <= bridge.minValidLength + 15) {
+                    addScore(50); // Accuracy bonus
+                }
+            }
             gameState = "crossing";
         }
     } else if (bridge.state === "placed") {
@@ -685,6 +699,7 @@ function animate(time) {
 
 // Reset HUD display values
 function resetHUD() {
+    score = 0;
     levelValue.textContent = "1";
     scoreValue.textContent = "0";
     timerValue.textContent = "00:00";
