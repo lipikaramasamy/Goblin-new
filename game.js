@@ -437,7 +437,44 @@ function drawSwampHazards() {
     });
 }
 
-// Render the animated 2D fantasy forest / swamp scene
+// Level 3: Ancient castle background, broken stone platforms, and waterfalls
+function drawAncientCastle() {
+    // Distant castle silhouette
+    pxRect(310, 175, 280, 165, "#1b1f29");
+    // Left & right towers
+    pxRect(290, 130, 56, 210, "#232836");
+    pxRect(554, 130, 56, 210, "#232836");
+    // Battlements
+    for (let bx = 290; bx < 346; bx += 14) pxRect(bx, 118, 8, 12, "#232836");
+    for (let bx = 554; bx < 610; bx += 14) pxRect(bx, 118, 8, 12, "#232836");
+    for (let bx = 350; bx < 550; bx += 20) pxRect(bx, 163, 12, 12, "#1b1f29");
+    // Mysterious glowing windows
+    pxRect(312, 165, 10, 16, "#4da6d9");
+    pxRect(576, 165, 10, 16, "#4da6d9");
+    pxRect(442, 210, 16, 24, "#e6b84c");
+}
+
+function drawWaterfall(x, y, w, h, time) {
+    pxRect(x, y, w, h, "#1d659e");
+    const shift = (time * 0.08) % 16;
+    for (let wy = y + shift; wy < y + h - 6; wy += 16) {
+        pxRect(x + 3, wy, w - 6, 6, "#6ec4f0");
+    }
+    pxRect(x - 4, y + h - 6, w + 8, 6, "#a8e0ff");
+}
+
+function drawStonePlatform(x, y, w) {
+    const h = canvas.height - y;
+    pxRect(x, y + 12, w, h - 12, "#323742");
+    pxRect(x, y, w, 12, "#545b6b");
+    pxRect(x, y, w, 4, "#737c91");
+    for (let sx = x + 10; sx < x + w - 20; sx += 32) {
+        pxRect(sx, y + 24, 20, 10, "#434957");
+        pxRect(sx + 12, y + 54, 18, 12, "#252933");
+    }
+}
+
+// Render the animated 2D fantasy forest / swamp / ruins scene
 function drawScene(time = 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -466,6 +503,20 @@ function drawScene(time = 0) {
         drawBush(765, groundY);
         drawRock(590, groundY, 0.95);
         drawRock(860, groundY, 0.75);
+    } else if (currentLevel === 3) {
+        drawAncientCastle();
+        drawRiver(time);
+        drawWaterfall(355, 220, 22, 150, time);
+        drawWaterfall(525, 240, 18, 130, time);
+        drawStonePlatform(0, groundY, 220);
+        drawStonePlatform(400, groundY, 120);
+        drawStonePlatform(700, groundY, 200);
+        drawBridge();
+
+        drawRock(55, groundY, 1.0);
+        drawRock(145, groundY, 0.8);
+        drawRock(735, groundY, 0.9);
+        drawRock(830, groundY, 1.05);
     } else {
         drawSwampWater(time);
         drawPlatform(0, groundY, 220);
@@ -858,7 +909,7 @@ window.addEventListener("keyup", (e) => {
 const levelNames = [
     "Forest Crossing",
     "Goblin Swamp",
-    "Misty Ravine",
+    "Ancient Ruins",
     "Shadow Gorge",
     "Dragon's Bridge"
 ];
