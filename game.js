@@ -389,7 +389,19 @@ function drawScene(time = 0) {
     drawDriftingLeaves(time);
 }
 
-// Update goblin position within left platform boundaries
+// Check if the goblin is supported by the left platform, right platform, or placed bridge
+function isSupportedBySurface(x) {
+    const onLeftPlatform = x >= 0 && x <= 320;
+    const onRightPlatform = x >= 580 && x <= 900;
+    const onPlacedBridge =
+        bridge.state === "placed" &&
+        x >= bridge.startX &&
+        x <= bridge.startX + bridge.length;
+
+    return onLeftPlatform || onRightPlatform || onPlacedBridge;
+}
+
+// Update goblin position with platform & bridge collision detection
 function updateGoblin() {
     if (keys.ArrowLeft) {
         goblin.x -= goblin.speed;
@@ -400,20 +412,29 @@ function updateGoblin() {
         goblin.facing = 1;
     }
 
-    const currentMaxX =
-        bridge.state === "placed" && bridge.length >= 260 ? 878 : goblin.maxX;
     if (goblin.x < goblin.minX) goblin.x = goblin.minX;
-    if (goblin.x > currentMaxX) goblin.x = currentMaxX;
+    if (goblin.x > 878) goblin.x = 878;
 
     // Apply gravity and vertical movement
     goblin.vy += goblin.gravity;
     goblin.y += goblin.vy;
 
-    // Accurate platform landing collision
-    if (goblin.y >= GROUND_Y) {
+    // Land on left platform, right platform, or placed wooden bridge
+    if (goblin.vy >= 0 && goblin.y >= GROUND_Y && goblin.y <= GROUND_Y + 18 && isSupportedBySurface(goblin.x)) {
         goblin.y = GROUND_Y;
         goblin.vy = 0;
         goblin.isOnGround = true;
+    } else if (!isSupportedBySurface(goblin.x) && goblin.y >= GROUND_Y) {
+        goblin.isOnGround = false;
+    }
+
+    // Respawn on left platform if the goblin falls into the river
+    if (goblin.y > canvas.height + 60) {
+        goblin.x = 235;
+        goblin.y = GROUND_Y;
+        goblin.vy = 0;
+        goblin.isOnGround = true;
+        goblin.facing = 1;
     }
 }
 
