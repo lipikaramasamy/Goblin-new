@@ -495,9 +495,7 @@ function drawScene(time = 0) {
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.fillText(
-            currentLevel === 1
-                ? "Level 1 – Forest Crossing"
-                : "Level 2 – Goblin Swamp",
+            `Level ${currentLevel} – ${levelNames[currentLevel - 1]}`,
             26,
             28
         );
@@ -641,7 +639,7 @@ function updateGoblin() {
                     addScore(100);
                     gameState = "won";
                     unlockedLevel = Math.max(unlockedLevel, Math.min(5, currentLevel + 1));
-                    nextLevelBtn.hidden = false;
+                    nextLevelBtn.hidden = currentLevel >= 5;
                 }
             }
         } else {
@@ -808,7 +806,7 @@ function init() {
     bridge.startX = currentLevel === 1 ? 320 : 220;
     bridge.minValidLength = currentLevel === 1 ? 260 : 180;
     bridge.maxValidLength = currentLevel === 1 ? 320 : 230;
-    bridge.growSpeed = currentLevel === 1 ? 3.5 : 4.4;
+    bridge.growSpeed = currentLevel === 1 ? 3.5 : 4.4 + (currentLevel - 2) * 0.4;
     bridge.length = 0;
     bridge.angle = -Math.PI / 2;
     bridge.state = "idle";
@@ -882,10 +880,10 @@ function renderLevelSelect() {
 
         if (isUnlocked) {
             card.addEventListener("click", () => {
-                currentLevel = lvl <= 2 ? lvl : 2;
+                currentLevel = lvl;
                 levelSelectOverlay.hidden = true;
                 init();
-                levelValue.textContent = String(lvl);
+                levelValue.textContent = String(currentLevel);
             });
         }
         levelGrid.appendChild(card);
@@ -902,9 +900,9 @@ backToGameBtn.addEventListener("click", () => {
 });
 
 nextLevelBtn.addEventListener("click", () => {
-    currentLevel = 2;
+    currentLevel = Math.min(5, currentLevel + 1);
     init();
-    levelValue.textContent = "2";
+    levelValue.textContent = String(currentLevel);
 });
 restartBtn.addEventListener("click", () => {
     score = 0;
