@@ -509,23 +509,52 @@ function drawScene(time = 0) {
     }
 
     // Win / Game Over overlay
-    if (gameState === "gameover" || gameState === "won") {
-        pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.65)");
+    if (gameState === "won") {
+        pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.72)");
+
+        // Celebration pixel sparkles / confetti
+        for (let i = 0; i < 18; i++) {
+            const sx = ((i * 97 + time * 0.04) % (canvas.width - 40)) + 20;
+            const sy = ((i * 53 + time * 0.06) % (canvas.height - 40)) + 20;
+            const colors = ["#e6b84c", "#6ec476", "#f3e5c8", "#4da6d9"];
+            pxRect(sx, sy, 6, 6, colors[i % colors.length]);
+        }
+
+        // Fantasy victory card
+        pxRect(220, 140, 460, 200, "#142b1f");
+        pxRect(224, 144, 452, 192, "#1c3b2b");
+        ctx.strokeStyle = "#e6b84c";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(220, 140, 460, 200);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 36px Georgia, serif";
+        ctx.fillStyle = "#e6b84c";
+        ctx.fillText("LEVEL COMPLETED!", canvas.width / 2, 195);
+
+        ctx.font = "bold 22px Georgia, serif";
+        ctx.fillStyle = "#6ec476";
+        ctx.fillText(`Final Score: ${score}`, canvas.width / 2, 245);
+
+        ctx.font = "16px Georgia, serif";
+        ctx.fillStyle = "#f3e5c8";
+        ctx.fillText(
+            "Click Next Level below to continue!",
+            canvas.width / 2,
+            292
+        );
+    } else if (gameState === "gameover") {
+        pxRect(0, 0, canvas.width, canvas.height, "rgba(7, 16, 11, 0.7)");
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "bold 40px Georgia, serif";
-        ctx.fillStyle = gameState === "won" ? "#6ec476" : "#e66b4c";
-        ctx.fillText(
-            gameState === "won" ? "LEVEL COMPLETE!" : "GAME OVER",
-            canvas.width / 2,
-            canvas.height / 2 - 20
-        );
+        ctx.fillStyle = "#e66b4c";
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
         ctx.font = "18px Georgia, serif";
         ctx.fillStyle = "#f3e5c8";
         ctx.fillText(
-            gameState === "won"
-                ? "You crossed the Goblin Bridge! Click Restart to play again."
-                : `${gameOverReason} Click Restart to try again.`,
+            `${gameOverReason} Click Restart to try again.`,
             canvas.width / 2,
             canvas.height / 2 + 22
         );
