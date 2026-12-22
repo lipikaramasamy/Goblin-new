@@ -5,8 +5,12 @@ const ctx = canvas.getContext("2d");
 const levelValue = document.getElementById("levelValue");
 const scoreValue = document.getElementById("scoreValue");
 const timerValue = document.getElementById("timerValue");
+const levelsBtn = document.getElementById("levelsBtn");
 const restartBtn = document.getElementById("restartBtn");
 const nextLevelBtn = document.getElementById("nextLevelBtn");
+const levelSelectOverlay = document.getElementById("levelSelectOverlay");
+const levelGrid = document.getElementById("levelGrid");
+const backToGameBtn = document.getElementById("backToGameBtn");
 
 // Keep pixel art crisp
 ctx.imageSmoothingEnabled = false;
@@ -15,6 +19,7 @@ const GROUND_Y = 340;
 
 let animationFrameId = null;
 let currentLevel = 1;
+let unlockedLevel = 1;
 let bridgeStage = 0; // Level 2: 0 = first gap, 1 = second gap
 let score = 0;
 let timeRemaining = 60;
@@ -635,6 +640,7 @@ function updateGoblin() {
                 } else {
                     addScore(100);
                     gameState = "won";
+                    unlockedLevel = Math.max(unlockedLevel, Math.min(5, currentLevel + 1));
                     nextLevelBtn.hidden = false;
                 }
             }
@@ -848,6 +854,51 @@ window.addEventListener("keyup", (e) => {
             bridge.state = "rotating";
         }
     }
+});
+
+// Render 5-level selection cards
+const levelNames = [
+    "Forest Crossing",
+    "Goblin Swamp",
+    "Misty Ravine",
+    "Shadow Gorge",
+    "Dragon's Bridge"
+];
+
+function renderLevelSelect() {
+    levelGrid.innerHTML = "";
+    for (let lvl = 1; lvl <= 5; lvl++) {
+        const isUnlocked = lvl <= unlockedLevel;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = isUnlocked ? "level-card" : "level-card locked";
+        card.disabled = !isUnlocked;
+
+        card.innerHTML = `
+            <span class="level-card-num">Level ${lvl}</span>
+            <span class="level-card-name">${levelNames[lvl - 1]}</span>
+            <span class="level-card-status">${isUnlocked ? "Unlocked" : "🔒 Locked"}</span>
+        `;
+
+        if (isUnlocked) {
+            card.addEventListener("click", () => {
+                currentLevel = lvl <= 2 ? lvl : 2;
+                levelSelectOverlay.hidden = true;
+                init();
+                levelValue.textContent = String(lvl);
+            });
+        }
+        levelGrid.appendChild(card);
+    }
+}
+
+levelsBtn.addEventListener("click", () => {
+    renderLevelSelect();
+    levelSelectOverlay.hidden = false;
+});
+
+backToGameBtn.addEventListener("click", () => {
+    levelSelectOverlay.hidden = true;
 });
 
 nextLevelBtn.addEventListener("click", () => {

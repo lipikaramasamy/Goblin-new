@@ -32,9 +32,15 @@
 
             <div class="canvas-frame">
                 <canvas id="gameCanvas" width="900" height="500"></canvas>
+                <div id="levelSelectOverlay" class="level-select-overlay" hidden>
+                    <h2 class="level-select-title">SELECT LEVEL</h2>
+                    <div id="levelGrid" class="level-grid"></div>
+                    <button id="backToGameBtn" class="btn-fantasy" type="button">Back</button>
+                </div>
             </div>
 
             <div class="controls">
+                <button id="levelsBtn" class="btn-fantasy" type="button">Levels</button>
                 <button id="restartBtn" class="btn-fantasy" type="button">Restart</button>
                 <button id="nextLevelBtn" class="btn-fantasy" type="button" hidden>Next Level</button>
             </div>
